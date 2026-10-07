@@ -54,7 +54,7 @@ Production RAG chatbots over your docs, PDFs, Notion, or SQL — with citations,
 
 Voice agents that take calls and fill in structured records — intake, verification, booking, triage — with a validation layer so a mis-heard account number or name never quietly lands in your database. If your agent is going to write to a system of record, that layer is not optional.
 
-Beyond that, I build Messenger, WhatsApp, Telegram, and Slack bots wired to real business data, custom AI copilots embedded inside SaaS products, and the evaluation pipelines, observability, and guardrails that keep all of it from silently regressing in production.
+Beyond that, I build Messenger, WhatsApp, Telegram, and Slack bots wired to real business data, custom AI copilots embedded inside SaaS products, and the evaluation pipelines, observability, and guardrails that keep all of it from silently regressing in production. I also build agents that plan from third-party data APIs, with every output labelled as the API's result or as my own interpretation of it.
 
 I also handle the cloud infrastructure to keep it running reliably — AWS, Kubernetes, Terraform, CI/CD, CloudWatch, Prometheus, Grafana. One contractor, one accountable line, no hand-off between the AI person and the DevOps person.
 
@@ -122,6 +122,35 @@ A voice agent that takes insurance claims by phone and **cannot write a value in
 
 ---
 
+## Featured Project — Roadie: A Tour Planner That Says What the Data Can't Tell You
+
+An AI tour planner for touring stand-up comedians, built for the **Qloo Agentic Hackathon**. Give it a comedian's name and it returns a plan grounded in Qloo's audience data: cities grouped by audience-affinity tier, a west-to-east route through the strongest ones, the comedy venues each city's audience favors, comics to bill with, brands with audience overlap, and a copyable booking pitch for every city. Every line is labelled as a Qloo result or as Roadie's own reading of it, and the page states what the data cannot tell you: capacity, booking terms and sponsorship intent.
+
+The hosted demo has five pre-built plans and a live search that builds a plan for any comedian you choose, step by step. The live search runs until the hackathon key is deactivated on Nov 16; the pre-built plans stay up.
+
+**[🌐 Try the demo](https://roadie-tour-planner.onrender.com)** · **[📦 View source (MIT)](https://github.com/sadishihab/roadie-tour-planner)** · **[🏁 Devpost](https://devpost.com/software/roadie-ai-tour-planner-for-stand-up-comedians)**
+
+> The finding that shaped the whole build: I tested every Qloo signal before designing around it. City affinity scores clustered so tightly that many candidate cities sat within a few hundredths of the top one, so ranking cities 1 to 12 would have been noise presented as insight. Roadie groups cities into tiers and says plainly that cities in a tier can't be ordered. Shared-audience scores came in repeated tiers and trend data was flat for comedians, so I cut both sections instead of showing weak numbers.
+
+**Key decisions:**
+
+- **A language model that only words the plan.** The model never supplies facts. A verifier rejects any reply that names a city, venue, comic or brand outside the plan, characterizes the audience, or claims a cause or sponsorship intent, and the result falls back to template text. It errs toward rejecting: a rejected reply costs some prose, never accuracy.
+- **Search that never picks for you.** A comedian's name also matches film stars with higher popularity scores, so the live search lists the candidates and makes the visitor choose. Qloo's similar-people lists are not all comedians either, so each person is marked identified or not from a one-line description, and a plan with no identified comics says so instead of inventing a billing partner.
+- **Sensitive traits stay out.** Qloo's person records carry Wikipedia-style tags that can name sexual orientation, religion or ethnicity. Roadie never keeps them, and tests fail if any appear.
+- **Qloo data stays out of the public repo.** The organizers don't allow Qloo responses in a public repository, so the repo holds code and synthetic data only, the real plans are served from private storage on the host, and guard tests scan every tracked file for real entity IDs.
+- **A 47-second call, fixed by keeping one process alive.** On a free host with a tenth of a CPU, every call to the Qloo CLI started a fresh Node process, and start-up alone took about 47 seconds, so live plans hit their call cap and failed. Running the harness as one long-running `qloo mcp` process (JSON-RPC over stdio) brought a full live plan to about 15 seconds on the same host. A cold start after the free instance sleeps is not yet measured.
+- **428 tests**, none touching the network or Qloo, including a scripted fake of the harness process.
+
+**Stack:** Python · FastAPI · Qloo Insights API and official harness (`qloo mcp`, JSON-RPC over stdio) · OpenAI (GPT-6 Luna) · Docker · Render · Claude Code
+
+**At a glance:** 5 pre-built plans · live search that builds a six-city plan in about 15 seconds on a free host · MIT licensed · public repo with code and synthetic data only
+
+[View on GitHub](https://github.com/sadishihab/roadie-tour-planner)
+
+<br>
+
+---
+
 ## Featured Project — Minimal RAG Chatbot
 
 A production multilingual RAG chatbot deployed on Facebook Messenger for **Minimal Limited**, an interior design company in Dhaka. Customers send questions in **Bangla, Banglish, or English** — the bot always replies in **formal Bangla**, grounded in a curated knowledge base, with graceful human takeover when confidence is low.
@@ -182,6 +211,8 @@ I keep the model out of the places it doesn't belong. In FixIt, every live answe
 I also measure before I ship, and I publish the weak numbers alongside the strong ones. Three separate attempts to tune my way out of a speech recognition problem were tested and thrown away because the numbers said they didn't work. FixIt's symptom matcher reports its held-out recall of 4 in 10 right next to its tuned results, because a number you only show when it's flattering isn't a measurement.
 
 And I don't trust a metric until I know what it hides. On a recent project, FP16 quantization looked fine on mean error while 15% of gripper commands silently flipped sign — close became open. The average was healthy and the system was broken. Finding that class of failure is most of what reliability work actually is.
+
+I also check what the data can support before I design around it. On Roadie, an audience-data planner, the city scores clustered so tightly that many candidates were near-ties, so the product groups cities into tiers and says so instead of presenting a ranking the data couldn't back. Two other sections were cut for the same reason. A confident-looking list built on weak numbers is the same failure as a hallucination.
 
 And because I can build both the AI and the cloud infrastructure it runs on, there's no hand-off between the AI person and the DevOps person. One contractor, one accountable line.
 
@@ -268,6 +299,10 @@ Agency engagements are usually faster: a short technical call on the work alread
 
 <a href="https://www.anthropic.com/claude-code">
 <img src="https://img.shields.io/badge/Claude%20Code-D97757?style=for-the-badge&logoColor=white" height="28">
+</a>
+
+<a href="https://www.qloo.com/">
+<img src="https://img.shields.io/badge/Qloo%20Insights%20API-2D2A26?style=for-the-badge&logoColor=white" height="28">
 </a>
 
 </div>
@@ -448,6 +483,10 @@ Agency engagements are usually faster: a short technical call on the work alread
 
 <a href="https://aws.amazon.com/ecr/">
 <img src="https://img.shields.io/badge/Amazon%20ECR-FF9900?style=for-the-badge&logo=amazon-aws&logoColor=white" height="28">
+</a>
+
+<a href="https://render.com/">
+<img src="https://img.shields.io/badge/Render-46E3B7?style=for-the-badge&logo=render&logoColor=black" height="28">
 </a>
 
 <a href="https://www.terraform.io/">
